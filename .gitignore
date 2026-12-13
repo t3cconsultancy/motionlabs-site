@@ -1,0 +1,14 @@
+# Runtime data: user accounts and sessions. Never commit.
+data.db
+data.db-*
+*.db-journal
+.env
+.env.*
+node_modules/
+.gstack/
+public/.gstack/
+# Large local deliverables (not part of the deployed site)
+motionlabs-site.zip
+motionlabs-site.html
+motionlabs-ui-dark-theme.mp4
+qa-report-*.html

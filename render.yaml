@@ -1,0 +1,25 @@
+# Render Blueprint for Motion Labs (configured for gstack /setup-deploy and /land-and-deploy).
+services:
+  - type: web
+    name: motionlabs
+    runtime: node
+    plan: starter            # a persistent disk needs a paid instance; free instances lose data.db on restart
+    region: singapore
+    branch: main
+    autoDeploy: true
+    buildCommand: node --version
+    startCommand: node server.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATA_DIR
+        value: /var/data
+      - key: KIE_API_KEY        # add in the Render dashboard to turn on real generations; unset = simulated
+        sync: false
+    disk:
+      name: data
+      mountPath: /var/data
+      sizeGB: 1
