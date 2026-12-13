@@ -442,7 +442,7 @@ PAGES.account = async () => {
   if (needLogin()) return;
   const [{ rows }, { keys }] = await Promise.all([api('GET', '/api/ledger'), api('GET', '/api/keys')]);
   const plan = S.cat.plans.find((p) => p.id === S.me.plan);
-  $('#view').innerHTML = `<div class="wrap" style="padding-top:36px;max-width:1100px"><h1 class="h1" style="font-size:34px">Account</h1>
+  $('#view').innerHTML = `<div class="wrap" style="padding-top:36px"><h1 class="h1" style="font-size:34px">Account</h1>
   <div class="grid" style="grid-template-columns:1fr 1fr;margin-top:22px;gap:16px">
   <div class="panel" style="padding:22px"><b>Profile</b><label class="lb">Name</label><div class="row"><input class="in" id="nm" value="${esc(S.me.name)}"><button class="btn gho" id="sv">Save</button></div><label class="lb">Email</label><input class="in" value="${esc(S.me.email)}" disabled><button class="btn gho" style="margin-top:18px" id="lo">Log out</button></div>
   <div class="panel" style="padding:22px"><b>Plan and credits</b><div style="margin-top:12px">${[['Plan', plan.name], ['Credits left', S.me.credits], ['Monthly credits', plan.credits], ['Member since', new Date(S.me.created).toLocaleDateString()]].map(([k, v]) => `<div class="kv">${k}<b>${v}</b></div>`).join('')}</div><div class="row" style="margin-top:16px"><a class="btn pri" href="#/pricing">Change plan</a><a class="btn gho" href="#/pricing">Top up</a></div></div></div>
@@ -460,7 +460,7 @@ PAGES.account = async () => {
 /* ---- developers ---- */
 PAGES.developers = async () => {
   const origin = location.origin;
-  $('#view').innerHTML = `<div class="wrap" style="padding-top:40px;max-width:1100px"><div class="eyebrow">API and MCP</div><h1 class="h1" style="margin-top:10px">Generate video <span class="gtext">from code or Claude.</span></h1><p class="sub">Same models, same credits, same refunds. Create a key in <a href="#/account" style="text-decoration:underline">Account</a>.</p>
+  $('#view').innerHTML = `<div class="wrap" style="padding-top:40px"><div class="eyebrow">API and MCP</div><h1 class="h1" style="margin-top:10px">Generate video <span class="gtext">from code or Claude.</span></h1><p class="sub">Same models, same credits, same refunds. Create a key in <a href="#/account" style="text-decoration:underline">Account</a>.</p>
   <div class="grid" style="grid-template-columns:1fr 1fr;gap:16px;margin-top:26px">
   <div class="panel" style="padding:22px"><b>1. Start a generation</b><pre class="code" style="margin-top:12px">curl ${origin}/v1/generations \\
   -H "Authorization: Bearer ml_..." \\

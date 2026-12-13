@@ -222,12 +222,13 @@ body.appmode .feed{padding-right:12px}
 @media (max-width: 900px){body.appmode .nav{width:calc(100% - 32px)}body.appmode .feed{padding-right:16px}}
 
 /* ---- legal pages and policy UI ---- */
-.lgrid{display:grid;grid-template-columns:240px minmax(0,1fr);gap:28px;margin-top:28px;align-items:start}
+.lgrid{display:grid;grid-template-columns:260px minmax(0,1fr);gap:24px;margin-top:28px;align-items:start}
 .lnav{position:sticky;top:96px;display:flex;flex-direction:column;gap:4px}
-.lnav a{padding:10px 14px;border-radius:10px;color:var(--mut);font-size:14px;border:1px solid transparent}
+.lnav a{padding:11px 16px;border-radius:10px;color:var(--mut);font-size:14px;border:1px solid transparent}
 .lnav a:hover{background:rgba(255,255,255,.05);color:#fff}
 .lnav a.on{color:#fff;background:rgba(1,217,168,.1);border-color:rgba(1,217,168,.35)}
-.ldoc{padding:34px 40px;max-width:820px;line-height:1.7;font-size:15px;color:rgba(255,255,255,.82)}
+.ldoc{padding:36px 44px;line-height:1.7;font-size:15px;color:rgba(255,255,255,.82)}
+.ldoc>*{max-width:78ch}
 .ldoc h2{font-size:18px;color:#fff;margin:28px 0 8px;font-weight:600}
 .ldoc h2:first-child{margin-top:0}
 .ldoc p{margin:0 0 12px}
@@ -242,4 +243,4 @@ body.appmode .feed{padding-right:12px}
 .aup{font-size:12px;line-height:1.5;color:var(--mut2);margin:10px 0 0}
 .panel.danger{border-color:rgba(255,107,107,.28)}
 .panel.danger #del{border-color:rgba(255,107,107,.45);color:#FF8A8A}
-@media (max-width: 900px){.lgrid{grid-template-columns:1fr}.lnav{position:static;flex-direction:row;flex-wrap:wrap}.ldoc{padding:22px 18px}}
+@media (max-width: 900px){.lgrid{grid-template-columns:1fr;gap:16px;margin-top:20px}.lnav{position:static;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;gap:8px;scrollbar-width:none;margin:0 -16px;padding:0 16px}.lnav::-webkit-scrollbar{display:none}.lnav a{flex:none;white-space:nowrap;padding:8px 14px;font-size:13.5px;border-color:var(--line2)}.ldoc{padding:22px 18px}}
