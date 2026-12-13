@@ -244,3 +244,51 @@ body.appmode .feed{padding-right:12px}
 .panel.danger{border-color:rgba(255,107,107,.28)}
 .panel.danger #del{border-color:rgba(255,107,107,.45);color:#FF8A8A}
 @media (max-width: 900px){.lgrid{grid-template-columns:1fr;gap:16px;margin-top:20px}.lnav{position:static;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;gap:8px;scrollbar-width:none;margin:0 -16px;padding:0 16px}.lnav::-webkit-scrollbar{display:none}.lnav a{flex:none;white-space:nowrap;padding:8px 14px;font-size:13.5px;border-color:var(--line2)}.ldoc{padding:22px 18px}}
+
+/* ---- model logos ---- */
+.pwr .pw{display:inline-flex;align-items:center;gap:8px;color:var(--mut);transition:color .2s}
+.pwr .pw:hover{color:#fff}
+.pwr .pw img{width:18px;height:18px;flex:none;display:block}
+.pwr{align-items:center}
+/* MCP tile: Claude, Motion Labs, ChatGPT in one even row with labels on a shared baseline */
+.mcpl{position:absolute;left:0;right:0;top:52px;display:flex;justify-content:center;align-items:flex-start;gap:14px}
+.mcpl .mi{display:flex;flex-direction:column;align-items:center;gap:12px;width:96px}
+.mcpl .mi small{font-size:12.5px;color:var(--mut);white-space:nowrap}
+.mcpl .side{width:72px;height:72px;margin-top:12px;border-radius:18px;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02)),#07110E}
+.mcpl .mi:first-child small,.mcpl .mi:last-child small{margin-top:12px}
+.mcpl .core{width:96px !important;height:96px !important;border-radius:24px !important;box-shadow:0 0 0 6px #000,0 18px 50px rgba(1,184,143,.5)}
+
+/* ---- admin: home page media ---- */
+.admin .asec{padding-top:44px}
+.admin .acount{margin-left:auto;font-size:12px;color:var(--mut2);white-space:nowrap}
+.agrid{display:grid;gap:16px}
+.agrid.g-car{grid-template-columns:repeat(5,minmax(0,1fr))}
+.agrid.g-fl{grid-template-columns:repeat(8,minmax(0,1fr))}
+.agrid.g-ban{grid-template-columns:repeat(6,minmax(0,1fr))}
+.agrid.g-lib{grid-template-columns:repeat(6,minmax(0,1fr))}
+.aslot{padding:10px;border-radius:16px;display:flex;flex-direction:column;min-width:0}
+.aprev{position:relative;border-radius:10px;overflow:hidden;background:#020806}
+.aprev img,.aprev video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.abadge{position:absolute;left:8px;top:8px;z-index:2;font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;background:rgba(0,0,0,.6);color:var(--mut);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(6px)}
+.abadge.on{color:#B3F4E5;border-color:rgba(1,217,168,.5);background:rgba(1,66,52,.7)}
+.ainfo{display:flex;flex-direction:column;gap:10px;padding:12px 4px 4px;flex:1}
+.ainfo b{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.abtn{gap:8px;margin-top:auto;flex-wrap:nowrap}
+.abtn .btn{flex:1;justify-content:center}
+.amodal{position:fixed;inset:0;z-index:150;background:rgba(0,3,2,.78);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:24px}
+.abox{width:min(920px,100%);max-height:88vh;overflow:auto;padding:24px;border-radius:20px;background:#07110E}
+.ahead{display:flex;align-items:flex-start;gap:12px;margin-bottom:18px}
+.adrop{display:flex;flex-direction:column;align-items:center;gap:6px;padding:28px;border:1.5px dashed rgba(1,217,168,.4);border-radius:14px;background:rgba(1,217,168,.05);cursor:pointer;text-align:center;color:#B3F4E5;transition:background .2s}
+.adrop:hover{background:rgba(1,217,168,.1)}
+.adrop b{color:#fff;font-size:15px}
+.adrop span{color:var(--mut);font-size:13px}
+.adrop.busy{pointer-events:none;opacity:.7}
+.apick{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.apk{position:relative;padding:0;border:1px solid var(--line2);border-radius:10px;overflow:hidden;background:#020806;cursor:pointer;transition:border-color .2s,transform .2s}
+.apk:hover{border-color:#01D9A8;transform:translateY(-2px)}
+.apk img,.apk video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+@media (max-width: 1200px){.agrid.g-fl{grid-template-columns:repeat(4,minmax(0,1fr))}.agrid.g-car{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width: 900px){.agrid.g-car,.agrid.g-ban,.agrid.g-lib{grid-template-columns:repeat(3,minmax(0,1fr))}.apick{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width: 560px){.agrid.g-car,.agrid.g-fl,.agrid.g-ban,.agrid.g-lib{grid-template-columns:repeat(2,minmax(0,1fr))}.apick{grid-template-columns:repeat(3,minmax(0,1fr))}.abox{padding:18px}.admin .acount{margin-left:0}}
+/* Phones: section headings take a full row, their buttons and counters line up on the left edge below */
+@media (max-width: 560px){.sechead>:first-child{flex:1 1 100%}.sechead>.btn,.sechead .acount,.admin .sechead>.btn{margin-left:0 !important;align-self:flex-start !important}}

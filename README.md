@@ -57,6 +57,7 @@ Every push to `main` redeploys automatically.
 | `DATA_DIR` | `/var/data` on Render | Folder for `data.db` |
 | `KIE_API_KEY` | unset | Real generations through kie.ai |
 | `WELCOME_CREDITS` | `120` | Free credits on sign up |
+| `ADMIN_EMAILS` | unset | Comma separated emails that can open the Home page media dashboard. Locally, with none set, every signed in user can |
 | `ALLOW_TEST_BILLING` | unset | `1` re-enables the placeholder checkout and top ups (testing only) |
 
 ### Policies and security
@@ -66,3 +67,14 @@ Every push to `main` redeploys automatically.
 - Security headers (CSP, HSTS, nosniff, frame deny, referrer and permissions policy), Secure HttpOnly session cookie, rate limits on sign up, log in and contact.
 - Fonts are self-hosted (`public/fonts`, SIL Open Font License), so no visitor data goes to Google.
 - Placeholder checkout and top ups are blocked in production until a payment provider is connected.
+
+## Home page media dashboard
+
+Admins open **More > Home page media** (`#/admin`). Every picture and video on the home page (hero carousel, floating cards, Ads Studio banner) has a spot with Replace and Reset.
+- Upload an MP4 (up to 80 MB) or an image (JPG, PNG or WebP, up to 8 MB). Images are converted to JPG in the browser; videos get a cover frame automatically.
+- Or pick any clip already in the library.
+- Changes are live at once, no redeploy. Uploads live in `DATA_DIR/uploads` (the Render disk), so they survive deploys.
+
+## Logos
+
+Model and company logos in `public/logos` come from LobeHub Icons (MIT). They are trademarks of their owners and are used only to identify the models on offer. See `public/logos/NOTICE.txt`.

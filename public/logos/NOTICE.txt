@@ -1,0 +1,3 @@
+Model and company logos in this folder come from LobeHub Icons (@lobehub/icons-static-svg 1.107.0, MIT License, https://github.com/lobehub/lobe-icons).
+The logos are trademarks of their owners (Anthropic, OpenAI, ByteDance, Kuaishou, Google DeepMind, Alibaba, Google, ElevenLabs).
+They are used only to identify the models and integrations available on Motion Labs and do not imply endorsement.

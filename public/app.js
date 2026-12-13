@@ -3,9 +3,10 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const isU = (n) => /^https?:/.test(n || '');
-const isImgU = (n) => /\.(jpe?g|png|webp|gif)(\?|$)/i.test(n || '');
-const P = (n) => (isU(n) ? n : `/media/p/${n}.jpg`);
-const V = (n) => (isU(n) ? n : `/media/v/${n}.mp4`);
+const isImgU = (n) => /\.(jpe?g|png|webp|gif)(\?|$)/i.test(n || '') || /^upi:/.test(n || '');
+// Media keys: a URL, a built-in clip number, or an admin upload (up:<id> video with poster, upi:<id> image only).
+const P = (n) => (isU(n) ? n : /^upi?:/.test(n) ? `/uploads/${n.split(':')[1]}.jpg` : `/media/p/${n}.jpg`);
+const V = (n) => (isU(n) ? n : /^up:/.test(n) ? `/uploads/${n.slice(3)}.mp4` : `/media/v/${n}.mp4`);
 // Thumbnail: real video results have no poster file, so show the first frame.
 const thumb = (n, image) => (isU(n) && !image && !isImgU(n) ? `<video src="${esc(n)}#t=0.1" muted playsinline preload="metadata"></video>` : `<img src="${esc(P(n))}" alt="" loading="lazy">`);
 const S = { me: null, cat: null, poll: null };
@@ -61,6 +62,7 @@ function renderNav() {
   const h = location.hash || '#/';
   const L = [['#/', 'Home'], ['#/create/image', 'Image'], ['#/create/video', 'Video'], ['#/create/lipsync', 'Audio'], ['#/ads', 'Ads Studio'], ['#/studios', 'Studios'], ['#/community', 'Community'], ['#/presets', 'Presets']];
   const more = [['#/models', 'Models', 'Every model and what it costs'], ['#/developers', 'API and MCP', 'Generate from code or Claude'], ['#/learn', 'Learn', 'Guides and prompt recipes'], ['#/enterprise', 'Enterprise', 'Teams, security, invoicing'], ['#/pricing', 'Pricing', 'Plans and credits']];
+  if (S.me && S.me.admin) more.push(['#/admin', 'Home page media', 'Admin: change home videos and images']);
   $('#nav').innerHTML = `<a class="logo" href="#/">${WORD(24)}</a>
   <nav class="links">${L.map(([u, l]) => `<a href="${u}" class="${(u === '#/' ? h === '#/' : h.startsWith(u)) ? 'on' : ''}">${l}</a>`).join('')}
   <div class="dd"><button>More ▾</button><div class="ddm">${more.map(([u, l, s]) => `<a href="${u}"><div>${l}<small>${s}</small></div></a>`).join('')}</div></div></nav>
@@ -145,14 +147,25 @@ function pollWhilePending(jobs, fn) {
 /* ---------- pages ---------- */
 const PAGES = {};
 
+// Company logos for each model (LobeHub Icons, MIT). See public/logos/NOTICE.txt.
+const LOGO = { 'seedance-2.5': 'bytedance', 'kling-4.0': 'kling', veo: 'deepmind', 'wan-3.0': 'alibaba', 'nano-banana': 'nanobanana', 'gpt-image': 'openai', elevenlabs: 'elevenlabs' };
+// Built-in home page media, by slot (the admin dashboard can override each one).
+const homeDefaults = () => Object.fromEntries([
+  ...['50438', '50423', '33896', '9101', '805'].map((n, i) => ['car.' + i, n]),
+  ...['51295', '50420', '44559', '4851', '9582', '805', '35540', '52152'].map((n, i) => ['fl.' + i, n]),
+  ...['50420', '33201', '50426', '4859', '52152', '49647', '49647', '50423', '34480', '50420', '33201', '50426'].map((n, i) => ['ban.' + i, n])]);
 PAGES.home = async () => {
+  const sl = (k, d) => (S.cat.slots || {})[k] || d;
   const car = [['50438', 'Create Video', 'Text or image to video with Seedance, Kling, Veo and Wan', '#/create/video'], ['50423', 'UGC Ads', 'AI creators that sell your product', '#/ads'], ['33896', 'Motion Control', 'Copy moves from any clip', '#/create/motion'], ['9101', 'Talking Avatars', 'Your script, any face', '#/create/avatar'], ['805', 'Relight + Upscale', 'Fix the light, then sharp 4K', '#/create/upscale']];
+  car.forEach((c, i) => { c[0] = sl('car.' + i, c[0]); });
   const fl = [['51295', -8, 10, 150, 190, -6], ['50420', 96, 60, 150, 236, -4], ['44559', -30, 270, 130, 170, 5], ['4851', 112, 300, 128, 150, 3], ['9582', 1150, 60, 148, 200, 5], ['805', 1222, -20, 130, 160, 8], ['35540', 1204, 250, 150, 170, -3], ['52152', 1100, 270, 120, 150, 4]];
+  fl.forEach((c, i) => { c[0] = sl('fl.' + i, c[0]); });
   const chips = [['Shorts', 150, 40, -4], ['UGC', 38, 248, 0], ['Animation', 178, 350, 4], ['Product', 24, 120, -6], ['Talking avatar', 1080, 40, 3], ['AI ads', 1250, 206, -3], ['Cinematic', 1140, 350, -5]];
   const tiles = [['video'], ['i2v'], ['ugc', 'New'], ['lipsync'], ['motion', 'Hot'], ['upscale']];
   const pr = S.cat.presets.filter((p) => p.cat === 'camera');
   const left = [[['50420', ''], ['33201', '']], [['50426', 'My 10pm skin routine'], ['4859', '"Week two. Look at this."']], [['52152', 'The spa glow, at home'], ['49647', '']]];
   const right = [[['49647', 'POV: your skin finally behaves'], ['50423', 'Unboxing it, day one']], [['34480', 'How we shot this in 1 prompt'], ['50420', '']], [['33201', ''], ['50426', '']]];
+  [...left, ...right].flat().forEach((c, i) => { c[0] = sl('ban.' + i, c[0]); });
   const col = (c, x, y, r) => `<div class="bcol" style="left:${x}px;top:${y}px;transform:rotate(${r}deg)">${c.map(([n, t]) => `<div style="position:relative"><img src="${P(n)}" alt="">${t ? `<span style="position:absolute;left:8px;right:8px;bottom:8px;font-size:11.5px;font-weight:600;text-shadow:0 1px 6px rgba(0,0,0,.8)">${esc(t)}</span>` : ''}</div>`).join('')}</div>`;
   $('#view').innerHTML = `<div class="wrap">
   <section style="position:relative;padding-top:12px"><div class="carousel" id="car">${car.map(([n, t, s, u]) => `<a href="${u}" style="display:contents">${mcard(n, `<div class="bot"><div><div class="tt" style="font-size:19px">${t}</div><div class="ss" style="font-size:15px">${s}</div></div></div>`)}</a>`).join('')}</div>
@@ -170,12 +183,11 @@ PAGES.home = async () => {
   <select class="opt" id="ht"><option value="1" selected>1 take</option><option value="2">2 takes</option><option value="4">4 takes</option></select>
   <span style="margin-left:auto;font-size:11px;color:var(--mut2)" class="mono" id="hcost"></span><button class="btn pri send" id="hgo" title="Generate">${svg('up', 18, 2.4, '#fff')}</button></div></div>
   <div class="row" style="justify-content:center;margin-top:14px;gap:6px">${['UGC ad', 'Product spin', 'Talking avatar', 'Cinematic B-roll', 'Dance trend'].map((t) => `<button class="chip" data-starter="${t}">${t}</button>`).join('')}</div></div></div></section>
-  <div class="row pwr" style="justify-content:center;gap:40px;padding:26px 0 0;color:var(--mut);font-weight:500"><span class="mono" style="font-size:10.5px;letter-spacing:.16em;color:var(--mut2)">POWERED BY</span>${S.cat.models.map((m) => `<a href="#/models">${m.name}</a>`).join('')}</div>
+  <div class="row pwr" style="justify-content:center;gap:40px;padding:26px 0 0;color:var(--mut);font-weight:500"><span class="mono" style="font-size:10.5px;letter-spacing:.16em;color:var(--mut2)">POWERED BY</span>${S.cat.models.map((m) => `<a href="#/models" class="pw">${LOGO[m.id] ? `<img src="/logos/${LOGO[m.id]}.svg" alt="" width="18" height="18">` : ''}<span>${m.name}</span></a>`).join('')}</div>
   <section class="sec"><div class="sechead"><h2 class="h2">What will you <span class="gtext">create today?</span></h2><a class="btn gho sm" href="#/studios">All tools</a></div>
   <div class="grid" style="grid-template-columns:repeat(4,1fr);gap:16px">
   <a href="#/developers" class="panel tile mcp" style="grid-row:span 2;border-color:rgba(1,217,168,.4)"><div style="position:absolute;inset:0;background:radial-gradient(60% 50% at 50% 35%,rgba(1,184,143,.22),rgba(1,184,143,0))"></div>
-  <div style="position:absolute;left:50%;top:64px;transform:translateX(-50%);display:flex;align-items:center"><span class="panel" style="width:72px;height:72px;border-radius:18px;display:flex;align-items:center;justify-content:center;margin-right:-6px">${svg('spark', 30, 1.6, '#E8956F')}</span><span class="logo"><i style="width:96px;height:96px;border-radius:24px;z-index:2;box-shadow:0 0 0 6px #000000,0 18px 50px rgba(1,184,143,.5)">${FLASK(58)}</i></span><span class="panel" style="width:72px;height:72px;border-radius:18px;display:flex;align-items:center;justify-content:center;margin-left:-6px">${svg('grid', 28, 1.6)}</span></div>
-  <div class="row" style="position:absolute;left:0;right:0;top:178px;justify-content:center;gap:118px;font-size:13px;color:var(--mut2)"><span>Claude</span><span>ChatGPT</span></div>
+  <div class="mcpl"><div class="mi"><span class="panel side"><img src="/logos/claude.svg" alt="Claude" width="34" height="34"></span><small>Claude</small></div><div class="mi"><span class="logo"><i class="core">${FLASK(58)}</i></span><small>Motion Labs</small></div><div class="mi"><span class="panel side"><img src="/logos/openai.svg" alt="ChatGPT" width="32" height="32"></span><small>ChatGPT</small></div></div>
   <div class="tb"><b>Motion Labs MCP</b><span>Generate images and video in Claude and ChatGPT</span></div></a>
   ${tiles.map(([k, b]) => { const t = TOOLMETA[k]; return `<a href="${k === 'ugc' ? '#/ads' : '#/create/' + k}" class="panel tile">${b ? `<span class="badge ${b === 'Hot' ? 'hot' : ''}">${b}</span>` : ''}${icoBox(...t.icon)}<div class="tb"><b>${t.name}</b><span>${t.sub}</span></div></a>`; }).join('')}</div></section>
   <section class="sec"><div class="banner"><div style="position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.04) 0 1px,transparent 1px 6px)"></div>
@@ -560,6 +572,77 @@ PAGES.legal = async (which) => {
   $('#view').innerHTML = `<div class="wrap legal" style="padding-top:40px"><div class="eyebrow">Legal</div><h1 class="h1" style="margin-top:10px">${title}</h1><p class="sub">Last updated ${UPDATED}</p>
   <div class="lgrid"><nav class="lnav">${Object.entries(LEGAL).map(([id, [t]]) => `<a href="#/legal/${id}" class="${id === k ? 'on' : ''}">${t}</a>`).join('')}</nav>
   <article class="panel ldoc">${secs.map(([h, ps]) => `${h ? `<h2>${h}</h2>` : ''}${ps.length > 3 && h ? `<ul>${ps.map((x) => `<li>${x}</li>`).join('')}</ul>` : ps.map((x) => `<p>${x}</p>`).join('')}`).join('')}</article></div></div>${footer()}`;
+};
+
+/* ---- admin: home page media ---- */
+const SLOTS = {
+  car: { title: 'Hero carousel', sub: 'The big cards at the top. Video plays on hover.', kind: 'video', ratio: '16/10', labels: ['Create Video', 'UGC Ads', 'Motion Control', 'Talking Avatars', 'Relight + Upscale'] },
+  fl: { title: 'Floating cards', sub: 'The tilted pictures around the prompt box.', kind: 'image', ratio: '3/4', labels: ['Left 1', 'Left 2', 'Left 3', 'Left 4', 'Right 1', 'Right 2', 'Right 3', 'Right 4'] },
+  ban: { title: 'Ads Studio banner', sub: 'The two columns of pictures on each side of the banner.', kind: 'image', ratio: '3/4', labels: ['Left 1 top', 'Left 1 bottom', 'Left 2 top', 'Left 2 bottom', 'Left 3 top', 'Left 3 bottom', 'Right 1 top', 'Right 1 bottom', 'Right 2 top', 'Right 2 bottom', 'Right 3 top', 'Right 3 bottom'] }
+};
+const toJpeg = (src, max = 1600) => new Promise((ok, bad) => {
+  const draw = (el, w, h) => { const k = Math.min(1, max / Math.max(w, h)); const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k); c.getContext('2d').drawImage(el, 0, 0, c.width, c.height); c.toBlob((b) => (b ? ok(b) : bad(new Error('Could not read that file.'))), 'image/jpeg', 0.88); };
+  if (src.type.startsWith('video/')) {
+    const v = document.createElement('video'); v.muted = true; v.preload = 'auto'; v.src = URL.createObjectURL(src);
+    v.onloadeddata = () => { v.currentTime = Math.min(0.5, (v.duration || 1) / 3); };
+    v.onseeked = () => draw(v, v.videoWidth, v.videoHeight); v.onerror = () => bad(new Error('That video cannot be played in the browser. Use an MP4 (H.264).'));
+  } else { const i = new Image(); i.onload = () => draw(i, i.naturalWidth, i.naturalHeight); i.onerror = () => bad(new Error('That image cannot be read.')); i.src = URL.createObjectURL(src); }
+});
+const upload = async (blob, type, extra = '') => {
+  const r = await fetch(`/api/admin/upload?type=${type}${extra}`, { method: 'POST', body: blob, credentials: 'same-origin' });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'Upload failed.');
+  return j;
+};
+PAGES.admin = async () => {
+  if (needLogin('#/admin')) return;
+  if (!S.me.admin) { $('#view').innerHTML = `<div class="empty" style="padding:140px 20px"><b style="font-size:24px">Admins only</b><p>Ask the site owner to add your email to ADMIN_EMAILS.</p><a class="btn pri" href="#/">Go home</a></div>`; return; }
+  let lib = await api('GET', '/api/admin/media');
+  const slots = () => S.cat.slots || (S.cat.slots = {});
+  const defaults = homeDefaults();
+  const draw = () => {
+    $('#view').innerHTML = `<div class="wrap admin" style="padding-top:40px"><div class="sechead" style="margin-bottom:0"><div><div class="eyebrow">Admin</div><h1 class="h1" style="margin-top:10px">Home page <span class="gtext">media</span></h1><p class="sub">Pick what shows on the home page. Changes go live as soon as you save.</p></div><a class="btn gho" href="#/" style="align-self:flex-end">View home page</a></div>
+    ${Object.entries(SLOTS).map(([g, d]) => `<section class="sec asec"><div class="sechead"><div><h2 class="h2" style="font-size:22px">${d.title}</h2><p class="sub" style="font-size:13.5px;margin:4px 0 0">${d.sub} ${d.kind === 'video' ? 'MP4 video or JPG/PNG image.' : 'JPG, PNG or WebP image, or a frame from a video.'}</p></div><span class="mono acount">${d.labels.filter((_, i) => slots()[g + '.' + i]).length} of ${d.labels.length} custom</span></div>
+      <div class="agrid g-${g}">${d.labels.map((l, i) => { const k = g + '.' + i, cur = slots()[k], n = cur || defaults[k]; return `<div class="panel aslot"><div class="aprev" style="aspect-ratio:${d.ratio}" data-hov="${g === 'car' && !isImgU(n) ? n : ''}">${thumb(n)}<span class="abadge ${cur ? 'on' : ''}">${cur ? 'Custom' : 'Default'}</span></div>
+        <div class="ainfo"><b>${esc(l)}</b><div class="row abtn"><button class="btn sm pri" data-rep="${k}">Replace</button>${cur ? `<button class="btn sm gho" data-rst="${k}">Reset</button>` : ''}</div></div></div>`; }).join('')}</div></section>`).join('')}
+    <section class="sec asec"><div class="sechead"><div><h2 class="h2" style="font-size:22px">Your uploads</h2><p class="sub" style="font-size:13.5px;margin:4px 0 0">Stored on the server. Deleting one puts its spots back to the default.</p></div><span class="mono acount">${lib.uploads.length} files</span></div>
+      ${lib.uploads.length ? `<div class="agrid g-lib">${lib.uploads.map((u) => { const n = (u.kind === 'video' ? 'up:' : 'upi:') + u.id; return `<div class="panel aslot"><div class="aprev" style="aspect-ratio:1/1" data-hov="${u.kind === 'video' ? n : ''}">${thumb(n)}<span class="abadge">${u.kind === 'video' ? 'Video' : 'Image'}</span></div><div class="ainfo"><b title="${esc(u.name)}">${esc(u.name || u.id)}</b><div class="row abtn"><span class="sub" style="font-size:12px">${u.bytes < 1e6 ? Math.max(1, Math.round(u.bytes / 1e3)) + ' KB' : (u.bytes / 1e6).toFixed(1) + ' MB'}</span><button class="btn sm gho" style="margin-left:auto" data-del="${u.id}">Delete</button></div></div></div>`; }).join('')}</div>` : '<div class="panel empty" style="padding:36px">No uploads yet. Use Replace on any spot above.</div>'}</section></div>${footer()}`;
+    hoverPlay($('#view'));
+    $$('[data-rep]').forEach((b) => b.onclick = () => pick(b.dataset.rep));
+    $$('[data-rst]').forEach((b) => b.onclick = () => save(b.dataset.rst, null, 'Back to the default'));
+    $$('[data-del]').forEach((b) => b.onclick = async () => { if (!confirm('Delete this file? Spots using it go back to the default.')) return; try { S.cat.slots = (await api('POST', `/api/admin/uploads/${b.dataset.del}/delete`, {})).slots; lib = await api('GET', '/api/admin/media'); draw(); toast('Deleted'); } catch (e) { toast(e.message, 'bad'); } });
+  };
+  const save = async (k, val, msg) => { try { S.cat.slots = (await api('POST', '/api/admin/slots', { key: k, val })).slots; $('#layer').innerHTML = ''; draw(); toast(msg || 'Saved. Live on the home page.'); } catch (e) { toast(e.message, 'bad'); } };
+  const pick = (k) => {
+    const [g, i] = k.split('.'); const d = SLOTS[g];
+    const items = [...lib.uploads.map((u) => (u.kind === 'video' ? 'up:' : 'upi:') + u.id), ...lib.builtin].filter((n) => d.kind === 'video' || true);
+    $('#layer').innerHTML = `<div class="amodal" id="am"><div class="panel abox"><div class="ahead"><div><div class="eyebrow">${esc(d.title)}</div><b style="font-size:18px">Replace: ${esc(d.labels[+i])}</b></div><button class="btn sm gho" id="ax" style="margin-left:auto">Close</button></div>
+      <label class="adrop" id="adrop"><input type="file" id="af" accept="${d.kind === 'video' ? 'video/mp4,image/jpeg,image/png,image/webp' : 'image/jpeg,image/png,image/webp,video/mp4'}" hidden>${svg('up', 22)}<b>Upload a file</b><span>${d.kind === 'video' ? 'MP4 up to 80 MB, or an image up to 8 MB' : 'Image up to 8 MB. A video gives its first frame.'}</span></label>
+      <div class="sub" style="font-size:13px;margin:18px 0 10px">Or pick from the library</div>
+      <div class="apick">${items.map((n) => `<button class="apk" data-n="${n}" style="aspect-ratio:${d.ratio}">${thumb(n)}</button>`).join('')}</div></div></div>`;
+    $('#ax').onclick = () => { $('#layer').innerHTML = ''; };
+    $('#am').onclick = (e) => { if (e.target.id === 'am') $('#layer').innerHTML = ''; };
+    $$('.apk').forEach((b) => b.onclick = () => save(k, b.dataset.n));
+    $('#af').onchange = async (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      const box = $('#adrop'); box.classList.add('busy'); box.querySelector('b').textContent = 'Uploading…';
+      try {
+        const nm = '&name=' + encodeURIComponent(f.name);
+        let media;
+        if (f.type === 'video/mp4' && d.kind === 'video') {
+          if (f.size > 80e6) throw new Error('Videos can be up to 80 MB.');
+          const poster = await toJpeg(f);
+          const v = await upload(f, 'mp4', nm); await upload(poster, 'jpg', '&id=' + v.id); media = v.media;
+        } else {
+          if (!f.type.startsWith('video/') && f.size > 8e6) throw new Error('Images can be up to 8 MB.');
+          media = (await upload(await toJpeg(f), 'jpg', nm)).media;
+        }
+        lib = await api('GET', '/api/admin/media');
+        await save(k, media, 'Uploaded. Live on the home page.');
+      } catch (er) { toast(er.message, 'bad'); box.classList.remove('busy'); box.querySelector('b').textContent = 'Upload a file'; }
+    };
+  };
+  draw();
 };
 
 PAGES.notfound = async () => { $('#view').innerHTML = `<div class="empty" style="padding:140px 20px"><b style="font-size:28px">This page does not exist</b><p>It may have moved.</p><a class="btn pri" href="#/">Go home</a></div>`; };

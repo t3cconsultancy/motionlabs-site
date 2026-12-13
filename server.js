@@ -29,6 +29,18 @@ CREATE TABLE IF NOT EXISTS keys(id INTEGER PRIMARY KEY, user_id INTEGER, label T
 CREATE TABLE IF NOT EXISTS leads(id INTEGER PRIMARY KEY, name TEXT, email TEXT, company TEXT, msg TEXT, created INTEGER);
 `);
 try { db.exec('ALTER TABLE users ADD COLUMN terms_at INTEGER'); } catch {}
+// Home page media chosen in the admin dashboard, and the files admins uploaded.
+db.exec(`CREATE TABLE IF NOT EXISTS media_slots(key TEXT PRIMARY KEY, val TEXT, updated INTEGER);
+CREATE TABLE IF NOT EXISTS uploads(id TEXT PRIMARY KEY, kind TEXT, name TEXT, bytes INTEGER, created INTEGER);`);
+const UPLOADS = path.join(DATA_DIR, 'uploads');
+fs.mkdirSync(UPLOADS, { recursive: true });
+// Admins: emails listed in ADMIN_EMAILS (comma separated). Locally, with no list set, every signed in user is an admin.
+const ADMINS = String(process.env.ADMIN_EMAILS || '').toLowerCase().split(',').map((x) => x.trim()).filter(Boolean);
+const isAdmin = (u) => !!u && (ADMINS.length ? ADMINS.includes(String(u.email).toLowerCase()) : !PROD);
+const SLOT_KEY = /^(car|fl|ban)\.\d{1,2}$/;
+const BUILTIN = () => (fs.existsSync(path.join(__dirname, 'public/media/v')) ? fs.readdirSync(path.join(__dirname, 'public/media/v')) : []).filter((f) => f.endsWith('.mp4')).map((f) => f.slice(0, -4)).filter((n) => fs.existsSync(path.join(__dirname, 'public/media/p', n + '.jpg')));
+const validMedia = (v) => (/^(up|upi):[a-f0-9]{16}$/.test(v) && !!db.prepare('SELECT 1 FROM uploads WHERE id = ?').get(v.split(':')[1])) || (/^\d{2,6}$/.test(v) && BUILTIN().includes(v));
+const slotMap = () => Object.fromEntries(db.prepare('SELECT key, val FROM media_slots').all().map((r) => [r.key, r.val]));
 
 // ---------- catalog ----------
 const MODELS = [
@@ -84,7 +96,7 @@ const ledger = (uid, delta, reason) => {
   db.prepare('UPDATE users SET credits = credits + ? WHERE id = ?').run(delta, uid);
   db.prepare('INSERT INTO ledger(user_id, delta, reason, created) VALUES(?,?,?,?)').run(uid, delta, reason, now());
 };
-const pubUser = (u) => u && { id: u.id, email: u.email, name: u.name, plan: u.plan, credits: u.credits, created: u.created };
+const pubUser = (u) => u && { id: u.id, email: u.email, name: u.name, plan: u.plan, credits: u.credits, created: u.created, admin: isAdmin(u) };
 
 // A job's state is derived from time, so no worker is needed. Swap this for a real
 // provider call (store provider job id in meta, poll its status) when API keys exist.
@@ -277,7 +289,7 @@ function createJobs(u, b) {
 }
 
 const routes = {
-  'GET /api/catalog': () => [200, { models: MODELS, tools: Object.entries(TOOLS).map(([k, v]) => ({ id: k, name: v.name })), presets: PRESETS, plans: PLANS, priceNote: PRICE_NOTE,
+  'GET /api/catalog': () => [200, { slots: slotMap(), models: MODELS, tools: Object.entries(TOOLS).map(([k, v]) => ({ id: k, name: v.name })), presets: PRESETS, plans: PLANS, priceNote: PRICE_NOTE,
     prices: Object.fromEntries(MODELS.map((m) => [m.id, unitCost(m.kind === 'image' ? 'image' : 'video', m.id, 5)])), toolPerSec: Object.fromEntries(Object.entries(TOOLS).filter(([, v]) => v.perSec).map(([k, v]) => [k, v.perSec])),
     rates: Object.fromEntries(MODELS.map((m) => [m.id, Math.max(m.perSec || m.flat || m.cost, learned(m.id))])), markup: MARKUP, topups: TOPUPS }],
   'GET /api/me': (u) => [200, { user: pubUser(u), provider: KIE_KEY ? 'kie' : 'simulated', billing: TEST_BILLING }],
@@ -400,6 +412,52 @@ const routes = {
   'POST /v1/generations': (u, b) => { const r = createJobs(u, b); return r.error ? [r.code, r] : [200, r]; },
   'GET /v1/generations/:id': (u, b, req, res, q, p) => { const j = db.prepare('SELECT * FROM jobs WHERE id = ? AND user_id = ?').get(p.id, u.id); return j ? [200, jobView(j)] : [404, { error: 'Not found' }]; }
 };
+Object.assign(routes, {
+  'GET /api/admin/media': (u) => {
+    if (!isAdmin(u)) return [403, { error: 'Admins only.' }];
+    return [200, { builtin: BUILTIN(), uploads: db.prepare('SELECT id, kind, name, bytes, created FROM uploads ORDER BY created DESC').all() }];
+  },
+  'POST /api/admin/slots': (u, b) => {
+    if (!isAdmin(u)) return [403, { error: 'Admins only.' }];
+    const key = String(b.key || '');
+    if (!SLOT_KEY.test(key)) return [400, { error: 'Unknown spot on the home page.' }];
+    if (b.val == null || b.val === '') db.prepare('DELETE FROM media_slots WHERE key = ?').run(key);
+    else if (!validMedia(String(b.val))) return [400, { error: 'That media file is not in the library.' }];
+    else db.prepare('INSERT INTO media_slots(key, val, updated) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET val = excluded.val, updated = excluded.updated').run(key, String(b.val), now());
+    return [200, { slots: slotMap() }];
+  },
+  'POST /api/admin/uploads/:id/delete': (u, b, req, res, q, p) => {
+    if (!isAdmin(u)) return [403, { error: 'Admins only.' }];
+    const row = /^[a-f0-9]{16}$/.test(p.id) && db.prepare('SELECT * FROM uploads WHERE id = ?').get(p.id);
+    if (!row) return [404, { error: 'Not found' }];
+    for (const ext of ['mp4', 'jpg']) fs.rmSync(path.join(UPLOADS, `${row.id}.${ext}`), { force: true });
+    db.prepare('DELETE FROM uploads WHERE id = ?').run(row.id);
+    db.prepare("DELETE FROM media_slots WHERE val IN (?, ?)").run('up:' + row.id, 'upi:' + row.id);
+    return [200, { slots: slotMap() }];
+  }
+});
+// Raw file upload for admins: POST /api/admin/upload?type=mp4|jpg[&id=<id of the video this poster belongs to>]
+async function adminUpload(req, res, url) {
+  const u = authUser(req);
+  if (!isAdmin(u)) return send(res, 403, { error: 'Admins only.' });
+  const type = url.searchParams.get('type');
+  if (!['mp4', 'jpg'].includes(type)) return send(res, 400, { error: 'Upload an MP4 video or a JPG image.' });
+  const max = type === 'mp4' ? 80e6 : 8e6;
+  let fid = url.searchParams.get('id');
+  if (fid && !(type === 'jpg' && /^[a-f0-9]{16}$/.test(fid) && db.prepare("SELECT 1 FROM uploads WHERE id = ? AND kind = 'video'").get(fid))) return send(res, 400, { error: 'Unknown video for this poster.' });
+  fid = fid || crypto.randomBytes(8).toString('hex');
+  const chunks = []; let size = 0, over = false;
+  for await (const c of req) { size += c.length; if (size > max) { over = true; break; } chunks.push(c); }
+  if (over) { req.destroy(); return send(res, 413, { error: type === 'mp4' ? 'Videos can be up to 80 MB.' : 'Images can be up to 8 MB.' }); }
+  const buf = Buffer.concat(chunks);
+  const ok = type === 'mp4' ? buf.slice(4, 8).toString('latin1') === 'ftyp' : buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+  if (!ok) return send(res, 400, { error: type === 'mp4' ? 'That file is not an MP4 video.' : 'That file is not a JPG image.' });
+  fs.writeFileSync(path.join(UPLOADS, `${fid}.${type}`), buf);
+  const name = String(url.searchParams.get('name') || '').slice(0, 120);
+  if (type === 'mp4') db.prepare("INSERT INTO uploads(id, kind, name, bytes, created) VALUES(?, 'video', ?, ?, ?)").run(fid, name, buf.length, now());
+  else if (!url.searchParams.get('id')) db.prepare("INSERT INTO uploads(id, kind, name, bytes, created) VALUES(?, 'image', ?, ?, ?)").run(fid, name, buf.length, now());
+  return send(res, 200, { id: fid, media: (type === 'mp4' || url.searchParams.get('id') ? 'up:' : 'upi:') + fid });
+}
 const OPEN = new Set(['GET /api/catalog', 'GET /api/me', 'POST /api/auth/signup', 'POST /api/auth/login', 'POST /api/auth/logout', 'GET /api/community', 'POST /api/contact']);
 const compiled = Object.entries(routes).map(([k, fn]) => {
   const [method, pat] = k.split(' ');
@@ -413,6 +471,7 @@ http.createServer(async (req, res) => {
   const p = url.pathname;
   for (const [k, v] of Object.entries(SEC)) res.setHeader(k, v);
   if (p === '/healthz') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('ok'); }
+  if (p === '/api/admin/upload' && req.method === 'POST') return adminUpload(req, res, url);
   if (p.startsWith('/api/') || p.startsWith('/v1/')) {
     for (const r of compiled) {
       const m = req.method === r.method && p.match(r.re);
@@ -429,7 +488,8 @@ http.createServer(async (req, res) => {
     return send(res, 404, { error: 'No such endpoint.' });
   }
   let f = path.normalize(path.join(PUB, p === '/' ? 'index.html' : p));
-  if (!f.startsWith(PUB) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) f = path.join(PUB, 'index.html');
+  if (/^\/uploads\/[a-f0-9]{16}\.(mp4|jpg)$/.test(p)) { f = path.join(UPLOADS, p.slice(9)); if (!fs.existsSync(f)) return send(res, 404, { error: 'Not found' }); }
+  else if (!f.startsWith(PUB) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) f = path.join(PUB, 'index.html');
   const ext = path.extname(f);
   const st = fs.statSync(f);
   if (ext === '.mp4' && req.headers.range) {
