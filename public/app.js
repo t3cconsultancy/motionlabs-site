@@ -167,23 +167,29 @@ PAGES.home = async () => {
   const right = [[['49647', 'POV: your skin finally behaves'], ['50423', 'Unboxing it, day one']], [['34480', 'How we shot this in 1 prompt'], ['50420', '']], [['33201', ''], ['50426', '']]];
   [...left, ...right].flat().forEach((c, i) => { c[0] = sl('ban.' + i, c[0]); });
   const col = (c, x, y, r) => `<div class="bcol" style="left:${x}px;top:${y}px;transform:rotate(${r}deg)">${c.map(([n, t]) => `<div style="position:relative"><img src="${P(n)}" alt="">${t ? `<span style="position:absolute;left:8px;right:8px;bottom:8px;font-size:11.5px;font-weight:600;text-shadow:0 1px 6px rgba(0,0,0,.8)">${esc(t)}</span>` : ''}</div>`).join('')}</div>`;
-  $('#view').innerHTML = `<div class="wrap">
-  <section style="position:relative;padding-top:12px"><div class="carousel" id="car">${car.map(([n, t, s, u]) => `<a href="${u}" style="display:contents">${mcard(n, `<div class="bot"><div><div class="tt" style="font-size:19px">${t}</div><div class="ss" style="font-size:15px">${s}</div></div></div>`)}</a>`).join('')}</div>
-  <button class="btn" id="carN" style="position:absolute;right:14px;top:118px;width:40px;height:40px;border-radius:50%;background:#fff;color:#000000;padding:0">›</button></section>
-  <section style="padding-top:28px"><div class="panel hero"><div class="glow"></div><div class="lines"></div>
-  ${fl.map(([n, x, y, w, h, r]) => `<div class="fl" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;transform:rotate(${r}deg)"><img src="${P(n)}" alt=""></div>`).join('')}
-  ${chips.map(([t, x, y, r]) => `<span class="fchip" style="left:${x}px;top:${y}px;transform:rotate(${r}deg)">${t}</span>`).join('')}
-  <div class="hctr" style="position:absolute;left:50%;top:56px;transform:translateX(-50%);width:680px;text-align:center;z-index:8">
-  <h1 class="h1" style="font-size:42px;display:flex;align-items:center;justify-content:center;gap:12px">What should <span class="logo"><i style="width:40px;height:40px;border-radius:11px">${FLASK(26)}</i></span><span class="gtext">Motion Labs</span> make?</h1>
-  <p class="sub" style="font-size:16px;margin:10px 0 0">Seedance, Kling, Veo and Wan in one studio</p>
-  <div class="composer" style="margin-top:26px;text-align:left"><textarea id="hp" rows="2" placeholder="A creator unboxing my serum in a sunlit bathroom, hook in the first second, warm and real"></textarea>
-  <div class="row" style="margin-top:8px"><button class="btn sm" id="hclip" title="Start from an image">${svg('clip', 17)}</button>
+  const win = [['play', 'Create'], ['ads', 'Ads Studio'], ['cut', 'Edit'], ['sun', 'Upscale']];
+  const recent = [['Glow serum launch', 4], ['Founder talking head', 5], ['Sneaker drop B-roll', 6], ['Spa day UGC', 7]];
+  $('#view').innerHTML = `<section class="mh"><canvas class="wave" id="wave" aria-hidden="true"></canvas><div class="mh-fade"></div>
+  <div class="mh-in"><a class="mh-pill" href="#/models"><span class="dot"></span><span class="pl-l">Seedance 2.5, Kling 4.0, Veo and Wan 3.0 are live</span><span class="pl-s">New: Seedance 2.5 and Kling 4.0</span><span class="ar">${svg('arrow', 13, 2.2)}</span></a>
+  <h1 class="mh-t">The AI video studio<br><span class="gtext">for brands, agencies and creators.</span></h1>
+  <p class="mh-s">Every top video and image model in one place. Prompt it, preview it, and get real editors on call when you want a human finish.</p>
+  <div class="mh-cta"><a class="btn mh-b1" href="#/create/video">Start creating free</a><a class="btn mh-b2" href="#/developers"><img src="/logos/claude.svg" alt="" width="16" height="16"><img src="/logos/openai.svg" alt="" width="16" height="16">Connect Claude or ChatGPT</a></div></div>
+  <div class="mwin"><div class="mw-bar"><span class="mw-dots"><i></i><i></i><i></i></span><div class="mw-tabs">${win.map(([i, t], k) => `<span class="${k ? '' : 'on'}">${svg(i, 15)}${t}</span>`).join('')}</div><span class="mw-cr mono">${svg('bolt', 12, 2, '#67E8CB')}1,240 CR</span></div>
+  <div class="mw-body"><aside class="mw-side"><a class="mw-new" href="#/create/video">${svg('spark', 14)}New project</a><div class="mw-lbl mono">RECENT</div>
+  ${recent.map(([t, k], j) => `<div class="mw-rec ${j ? '' : 'on'}"><img src="${P(sl('fl.' + k, homeDefaults()['fl.' + k]))}" alt=""><span>${t}</span></div>`).join('')}</aside>
+  <div class="mw-main"><div class="mw-ask">A creator unboxing my serum in a sunlit bathroom, hook in the first second</div>
+  <div class="mw-res">${[0, 1, 2, 3].map((k) => { const n = sl('fl.' + k, homeDefaults()['fl.' + k]); return mcard(n, `<span class="tag">TAKE ${k + 1}</span>`, '', 'mw-take'); }).join('')}</div>
+  <div class="composer"><textarea id="hp" rows="2" placeholder="A creator unboxing my serum in a sunlit bathroom, hook in the first second, warm and real"></textarea>
+  <div class="row cbar"><button class="btn sm" id="hclip" title="Start from an image">${svg('clip', 17)}</button>
   <select class="opt" id="hm">${modelsOf('video').map((m) => `<option value="${m.id}">${m.name}</option>`).join('')}</select>
   <select class="opt" id="ha"><option>9:16</option><option>16:9</option><option>1:1</option></select><select class="opt" id="hd"><option value="5" selected>5s</option><option value="10">10s</option><option value="15">15s</option></select>
   <select class="opt" id="ht"><option value="1" selected>1 take</option><option value="2">2 takes</option><option value="4">4 takes</option></select>
-  <span style="margin-left:auto;font-size:11px;color:var(--mut2)" class="mono" id="hcost"></span><button class="btn pri send" id="hgo" title="Generate">${svg('up', 18, 2.4, '#fff')}</button></div></div>
-  <div class="row" style="justify-content:center;margin-top:14px;gap:6px">${['UGC ad', 'Product spin', 'Talking avatar', 'Cinematic B-roll', 'Dance trend'].map((t) => `<button class="chip" data-starter="${t}">${t}</button>`).join('')}</div></div></div></section>
-  <div class="row pwr" style="justify-content:center;gap:40px;padding:26px 0 0;color:var(--mut);font-weight:500"><span class="mono" style="font-size:10.5px;letter-spacing:.16em;color:var(--mut2)">POWERED BY</span>${S.cat.models.map((m) => `<a href="#/models" class="pw">${LOGO[m.id] ? `<img src="/logos/${LOGO[m.id]}.svg" alt="" width="18" height="18">` : ''}<span>${m.name}</span></a>`).join('')}</div>
+  <span class="mono hcost" id="hcost"></span><button class="btn pri send" id="hgo" title="Generate">${svg('up', 18, 2.4, '#fff')}</button></div></div>
+  <div class="row mw-chips">${['UGC ad', 'Product spin', 'Talking avatar', 'Cinematic B-roll', 'Dance trend'].map((t) => `<button class="chip" data-starter="${t}">${t}</button>`).join('')}</div></div></div></div></section>
+  <div class="wrap">
+  <div class="row pwr"><span class="mono">POWERED BY</span>${S.cat.models.map((m) => `<a href="#/models" class="pw">${LOGO[m.id] ? `<img src="/logos/${LOGO[m.id]}.svg" alt="" width="18" height="18">` : ''}<span>${m.name}</span></a>`).join('')}</div>
+  <section class="sec"><div class="sechead"><h2 class="h2 big">Any kind of video, <span class="gtext">one studio.</span></h2><p class="sub sh-r">Shorts, UGC ads, product spins and talking heads. Pick a lane and start from a proven setup.</p></div>
+  <div class="acc" id="car">${car.map(([n, t, s, u], k) => `<a href="${u}" class="acc-i ${k ? '' : 'on'}" data-v="${esc(n)}">${thumb(n, true)}<div class="shade"></div><div class="acc-c"><b>${t}</b><span>${s}</span></div><span class="acc-go">${svg('arrow', 16, 2.2)}</span></a>`).join('')}</div></section>
   <section class="sec"><div class="sechead"><h2 class="h2">What will you <span class="gtext">create today?</span></h2><a class="btn gho sm" href="#/studios">All tools</a></div>
   <div class="grid" style="grid-template-columns:repeat(4,1fr);gap:16px">
   <a href="#/developers" class="panel tile mcp" style="grid-row:span 2;border-color:rgba(1,217,168,.4)"><div style="position:absolute;inset:0;background:radial-gradient(60% 50% at 50% 35%,rgba(1,184,143,.22),rgba(1,184,143,0))"></div>
@@ -198,9 +204,10 @@ PAGES.home = async () => {
   <section class="sec"><div class="sechead"><h2 class="h2">One-click presets</h2><div class="seg" id="pseg">${['camera', 'effects', 'transitions', 'styles', 'trends'].map((c, k) => `<button data-c="${c}" class="${k ? '' : 'on'}">${{ camera: 'Camera moves', effects: 'Effects', transitions: 'Transitions', styles: 'Styles', trends: 'Trends' }[c]}</button>`).join('')}</div><a class="btn gho sm" href="#/presets">See all ${S.cat.presets.length}</a></div>
   <div class="grid" id="prow" style="grid-template-columns:repeat(6,1fr)"></div></section>
   <section class="sec"><div class="sechead"><h2 class="h2">Made on Motion Labs</h2><a class="btn gho sm" href="#/community">Open community</a></div><div class="masonry" id="hcom"></div></section>
-  <section class="sec"><div class="panel" style="padding:56px;text-align:center;position:relative;overflow:hidden;border-radius:24px"><div class="hero glow" style="position:absolute;inset:0;height:auto"></div><div style="position:relative">
-  <h2 class="h1">Your next ad is<br><span class="gtext">one prompt away.</span></h2><p class="sub">Free credits on sign up · No card · Failed takes are refunded</p>
-  <div class="row" style="justify-content:center;margin-top:20px"><a class="btn pri lg" href="#/create/video">Generate free</a><a class="btn gho lg" href="#/pricing">See pricing</a></div></div></div></section></div>${footer()}`;
+</div>
+  <section class="mcta"><canvas class="wave flip" id="wave2" aria-hidden="true"></canvas><div class="mcta-in">
+  <h2 class="mh-t sm">Your next ad is<br><span class="gtext">one prompt away.</span></h2><p class="mh-s">Free credits on sign up. No card. Failed takes are refunded.</p>
+  <div class="mh-cta"><a class="btn mh-b1" href="#/create/video">Generate free</a><a class="btn mh-b2" href="#/pricing">See pricing</a></div></div></section>${footer()}`;
   const presetRow = (c) => { $('#prow').innerHTML = S.cat.presets.filter((p) => p.cat === c).slice(0, 6).map((p) => `<a href="#/create/video?preset=${p.id}">${mcard(p.media, `<span class="tag">${c.toUpperCase()}</span>${p.hot ? '<span class="badge hot" style="position:absolute;right:10px;top:10px;z-index:2">Hot</span>' : ''}<div class="bot"><span class="tt">${p.name}</span><span class="use">Use</span></div>`, 'height:270px')}</a>`).join(''); hoverPlay($('#prow')); };
   presetRow('camera');
   $$('#pseg button').forEach((b) => b.onclick = () => { $$('#pseg button').forEach((x) => x.classList.toggle('on', x === b)); presetRow(b.dataset.c); });
@@ -214,12 +221,76 @@ PAGES.home = async () => {
     if (needLogin('#/create/video?' + q)) return; go('#/create/video?' + q);
   };
   $('#adf').onsubmit = (e) => { e.preventDefault(); const u = $('#adu').value || 'yourstore.com/products/glow-serum'; if (needLogin('#/ads?url=' + encodeURIComponent(u))) return; go('#/ads?url=' + encodeURIComponent(u)); };
-  $('#carN').onclick = () => $('#car').scrollBy({ left: 460, behavior: 'smooth' });
+  accordion($('#car'));
+  // Pull the hero up behind the floating nav, whatever height the nav wraps to.
+  const fit = () => { const mh = $('.mh'); if (!mh) return removeEventListener('resize', fit); const nb = Math.round($('#nav').offsetTop + $('#nav').offsetHeight); mh.style.marginTop = -nb + 'px'; mh.style.paddingTop = nb + (innerWidth <= 560 ? 28 : 68) + 'px'; };
+  fit(); addEventListener('resize', fit);
+  mountWave($('#wave')); mountWave($('#wave2'), 1);
   const { posts } = await api('GET', '/api/community');
   $('#hcom').innerHTML = communityCols(posts.slice(0, 12));
   bindCommunity($('#hcom'), posts);
   hoverPlay();
 };
+
+// Home: hover a card to expand it and play its clip.
+function accordion(root) {
+  const items = $$('.acc-i', root);
+  const open = (el) => items.forEach((x) => {
+    const on = x === el; x.classList.toggle('on', on);
+    let v = $('video', x);
+    if (on && !v) { v = document.createElement('video'); Object.assign(v, { src: V(x.dataset.v), muted: true, loop: true, playsInline: true, autoplay: true }); x.prepend(v); }
+    if (v) { if (on) v.play().catch(() => {}); else v.pause(); }
+  });
+  items.forEach((x) => x.addEventListener('mouseenter', () => open(x)));
+  open(items[0]);
+}
+
+// Home: flowing green silk wave (WebGL). Falls back to the CSS gradient behind it.
+function mountWave(cv, flip = 0) {
+  if (!cv) return;
+  const gl = cv.getContext('webgl', { antialias: false, alpha: false });
+  if (!gl) return;
+  const vs = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+  const fs = `precision mediump float;uniform vec2 r;uniform float t;uniform float fl;
+float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+float fb(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*n(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return v;}
+void main(){vec2 uv=gl_FragCoord.xy/r;if(fl>.5)uv.y=1.-uv.y;float as=r.x/r.y;vec2 p=vec2((uv.x-.5)*as,uv.y);float T=t*.07;
+float sx=abs(p.x)/(as*.5);
+vec3 deep=vec3(.0,.2,.15),em=vec3(.0,.78,.58),lime=vec3(.25,.96,.45),mint=vec3(.82,1.,.92);
+vec3 c=vec3(0.);
+for(int i=0;i<3;i++){float fi=float(i);
+float ei=.1+fi*.09+(.62-fi*.06)*pow(sx,1.35+fi*.2)+.06*sin(p.x*(1.5+fi*.6)+T*(2.1-fi*.5)+fi*2.1)+.1*(fb(vec2(p.x*.8-T*.55+fi*3.,T*.3+fi))-.5);
+float di=p.y-ei;
+float w=fb(vec2(p.x*1.4+T*.7+fi*5.,di*3.-T*.4));
+float sheet=smoothstep(.07,-.09,di);
+float sh=smoothstep(-.5,0.,di);
+vec3 col=mix(deep,mix(em,lime,w*(fi==1.?.9:.45)),.25+.75*sh);
+col*=.55+.6*sh*(.6+.6*w);
+c=mix(c,col,sheet*(.92-fi*.1));
+c+=mix(lime,mint,.5)*exp(-abs(di+.02)*15.)*(.16+.2*w)*(1.-fi*.25);}
+c*=mix(1.,.2,smoothstep(-.4,-1.2,p.y-.2-.6*pow(sx,1.4)));
+c+=(h(gl_FragCoord.xy+fract(t))-.5)*.035;
+gl_FragColor=vec4(c,1.);}`;
+  const sh = (k, src) => { const o = gl.createShader(k); gl.shaderSource(o, src); gl.compileShader(o); return o; };
+  const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr);
+  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return;
+  gl.useProgram(pr);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  const uR = gl.getUniformLocation(pr, 'r'), uT = gl.getUniformLocation(pr, 't'); gl.uniform1f(gl.getUniformLocation(pr, 'fl'), flip);
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let vis = true, t0 = performance.now() - 20000;
+  new IntersectionObserver(([e]) => { vis = e.isIntersecting; }).observe(cv);
+  const frame = (now) => {
+    if (!cv.isConnected) return;
+    const k = Math.min(devicePixelRatio || 1, 1) * 0.6, w = Math.round(cv.clientWidth * k), h = Math.round(cv.clientHeight * k);
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; gl.viewport(0, 0, w, h); }
+    if (vis) { gl.uniform2f(uR, w, h); gl.uniform1f(uT, (now - t0) / 1000); gl.drawArrays(gl.TRIANGLES, 0, 3); cv.classList.add('on'); }
+    if (!still) requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
 
 function communityCols(posts) {
   const n = innerWidth <= 560 ? 2 : innerWidth <= 900 ? 3 : 6;
